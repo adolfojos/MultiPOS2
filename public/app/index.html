@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#111111">
+    <title>MultiPos2 — Punto de Venta Bimonetario</title>
+    <link rel="manifest" id="pwa-manifest-link" href="../manifest.webmanifest">
+    <link rel="stylesheet" href="../assets/vendor/sweetalert2/sweetalert2.min.css">
+    <link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+    <!-- ==================== PANTALLA DE LOGIN ==================== -->
+    <section id="login-view" class="auth-screen">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <span class="brand-multi">Multi</span><span class="brand-pos">Pos2</span>
+            </div>
+            <h1>Inicia sesión en tu comercio</h1>
+            <p>Punto de venta bimonetario USD/VES a tasa BCV, catálogo híbrido y control financiero.</p>
+            <form id="login-form" class="stack">
+                <div class="field">
+                    <label for="login-email">Correo electrónico</label>
+                    <input type="email" id="login-email" class="input" required placeholder="admin@demo.multipos.ve" autocomplete="username">
+                </div>
+                <div class="field">
+                    <label for="login-password">Contraseña</label>
+                    <input type="password" id="login-password" class="input" required placeholder="••••••••" autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Iniciar sesión</button>
+                <div id="login-error" class="alert alert-danger hidden"></div>
+            </form>
+        </div>
+    </section>
+
+    <!-- ==================== APLICACION PRINCIPAL (100vh) ==================== -->
+    <div id="app-shell" class="app-shell hidden">
+        <!-- A. BARRA SUPERIOR (TOPBAR) -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" id="mobile-menu-btn" class="topbar-btn topbar-btn-icon mobile-menu-btn" aria-label="Abrir menú">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+                <span class="brand-logo"><span class="brand-multi">Multi</span><span class="brand-pos">Pos2</span></span>
+                <span class="topbar-divider" aria-hidden="true"></span>
+                <span id="tenant-title" class="topbar-tenant">Cargando comercio...</span>
+            </div>
+
+            <div class="topbar-right">
+                <button type="button" id="rate-pill-btn" class="topbar-pill" title="Clic para sincronizar tasa oficial BCV">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 3.5a2.5 2.5 0 0 1-5 0"/></svg>
+                    <span id="rate-value-text">Bs --,----</span>
+                    <span id="rate-source-tag" class="pill-tag">BCV</span>
+                </button>
+
+                <button type="button" id="notif-btn" class="topbar-btn topbar-btn-icon" title="Notificaciones">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span id="notif-dot" class="notif-dot hidden"></span>
+                </button>
+
+                <button type="button" id="feedback-btn" class="topbar-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    <span class="topbar-btn-label-hide">Ayúdanos a mejorar</span>
+                </button>
+
+                <button type="button" id="user-profile-btn" class="topbar-btn" title="Perfil y ajustes">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span id="user-name-label" class="user-name-text">Usuario</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- CONTENEDOR PRINCIPAL DE 3 COLUMNAS -->
+        <div id="workspace-grid" class="workspace-grid">
+            <!-- B. BARRA LATERAL IZQUIERDA -->
+            <aside id="sidebar" class="sidebar" aria-label="Navegación principal">
+                <nav id="tenant-nav" class="sidebar-nav">
+                    <button type="button" class="nav-item" data-route="/inicio">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+                        <span>Inicio</span>
+                    </button>
+
+                    <div>
+                        <button type="button" id="ventas-group-btn" class="nav-item nav-group-btn open" aria-expanded="true">
+                            <span class="nav-group-label">
+                                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                                <span>Ventas</span>
+                            </span>
+                            <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <div id="ventas-submenu" class="nav-submenu">
+                            <button type="button" class="nav-subitem active" data-route="/ventas/vender">
+                                <span class="nav-dot"></span>
+                                <span>Vender</span>
+                            </button>
+                            <button type="button" class="nav-subitem" data-route="/ventas/historial">
+                                <span class="nav-dot"></span>
+                                <span>Historial</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="button" class="nav-item" data-route="/catalogo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                        <span>Catálogo</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-route="/inventario">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                        <span>Inventario</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-route="/contactos">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>Contactos</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-route="/finanzas">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                        <span>Finanzas</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-route="/informes">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        <span>Informes</span>
+                    </button>
+
+                    <button type="button" id="nav-tenant-users" class="nav-item hidden" data-route="/usuarios">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>Usuarios</span>
+                    </button>
+                </nav>
+
+                <!-- Navegación exclusiva Super Administrador -->
+                <nav id="superadmin-nav" class="sidebar-nav hidden" aria-label="Navegación Super Administrador">
+                    <button type="button" class="nav-item active" data-route="/superadmin/resumen">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                        <span>Resumen Global</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-route="/superadmin/comercios">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <span>Comercios</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-route="/superadmin/usuarios">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>Usuarios</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-route="/superadmin/licencias">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Licencias</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-route="/superadmin/catalogo-maestro">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                        <span>Catálogo Maestro</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-route="/superadmin/tasa-bcv">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 3.5a2.5 2.5 0 0 1-5 0"/></svg>
+                        <span>Tasa BCV y Global</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-route="/superadmin/auditoria">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>Auditoría y Seguridad</span>
+                    </button>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <button type="button" id="sidebar-settings-btn" class="nav-item" data-route="/ajustes">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span>Ajustes</span>
+                    </button>
+
+                    <button type="button" id="logout-btn" class="nav-item nav-item-danger">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        <span>Cerrar sesión</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- C. AREA CENTRAL (MODULOS) -->
+            <main class="center-panel">
+                <!-- Vista: Ventas > Vender (POS) -->
+                <section id="view-pos" class="module-view">
+                    <div class="pos-toolbar">
+                        <div class="scanner-input-wrap">
+                            <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="search" id="pos-search-input" placeholder="Buscar o escanear" autocomplete="off">
+                            <span id="scanner-status-badge" class="scanner-badge" title="Lector de código de barras activo">
+                                <span class="scanner-dot"></span>
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
+                                <span id="scanner-status-text">Escáner listo</span>
+                            </span>
+                        </div>
+
+                        <button type="button" id="pos-settings-btn" class="toolbar-icon-btn" title="Opciones de vista POS">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        </button>
+
+                        <button type="button" id="pos-mode-toggle" class="pos-mode-control" role="switch" aria-checked="false" title="Alternar Modo POS de caja rápida">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                            <span>Modo POS</span>
+                            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                        </button>
+                    </div>
+
+                    <div id="pos-catalog-area" class="pos-catalog-area"></div>
+                </section>
+
+                <!-- Contenedor dinamico para el resto de modulos -->
+                <section id="view-dynamic" class="module-view hidden">
+                    <div id="dynamic-view-content" class="view-scroll"></div>
+                </section>
+            </main>
+
+            <!-- D. PANEL DERECHO (CUENTA / CARRITO ACTIVO) -->
+            <aside id="account-panel" class="account-panel">
+                <!-- Estado vacio exacto -->
+                <div id="account-empty" class="account-empty">
+                    <svg class="receipt-illustration" viewBox="0 0 64 76" fill="none" aria-hidden="true">
+                        <path d="M8 6C8 3.79086 9.79086 2 12 2H52C54.2091 2 56 3.79086 56 6V71L49.5 66.5L43 71L36.5 66.5L32 71L27.5 66.5L21 71L14.5 66.5L8 71V6Z" fill="#2A2A2A" stroke="#3A3A3A" stroke-width="1.5"/>
+                        <rect x="17" y="15" width="30" height="4" rx="2" fill="#464646"/>
+                        <rect x="17" y="25" width="22" height="3.5" rx="1.75" fill="#3D3D3D"/>
+                        <rect x="17" y="34" width="26" height="3.5" rx="1.75" fill="#3D3D3D"/>
+                        <line x1="16" y1="46" x2="48" y2="46" stroke="#3D3D3D" stroke-width="1.5" stroke-dasharray="3 3"/>
+                        <rect x="17" y="53" width="14" height="4" rx="2" fill="#4B4B4B"/>
+                        <rect x="37" y="53" width="10" height="4" rx="2" fill="#5A5A5A"/>
+                    </svg>
+                    <h3>Empieza una cuenta</h3>
+                    <p>Toca un producto o escanea su código: la cuenta se abre sola.</p>
+                    <button type="button" id="new-account-btn" class="btn-new-account">
+                        <span>+ Nueva cuenta</span>
+                        <span class="kbd-badge">N</span>
+                    </button>
+                </div>
+
+                <!-- Cuenta activa -->
+                <div id="account-active" class="account-active hidden">
+                    <div class="account-header">
+                        <div class="account-header-title">
+                            <span>Cuenta activa</span>
+                            <span id="account-items-count" class="account-count-pill">0 ítems</span>
+                        </div>
+                        <button type="button" id="close-account-btn" class="btn btn-ghost btn-sm" title="Cerrar y limpiar cuenta">Cerrar</button>
+                    </div>
+
+                    <div id="account-items-list" class="account-items"></div>
+
+                    <div class="account-checkout">
+                        <div class="totals-box">
+                            <div class="total-row major">
+                                <span class="muted">Total USD</span>
+                                <strong id="cart-total-usd">USD 0.00</strong>
+                            </div>
+                            <div class="total-row minor">
+                                <span class="muted">Total VES</span>
+                                <strong id="cart-total-ves">Bs. 0,00</strong>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="field" style="flex: 1;">
+                                <label for="pos-payment-method">Método de pago</label>
+                                <select id="pos-payment-method" class="input">
+                                    <option value="CASH_USD">Efectivo USD</option>
+                                    <option value="CASH_VES">Efectivo Bs.</option>
+                                    <option value="PAGO_MOVIL">Pago Móvil (Bs.)</option>
+                                    <option value="POS_CARD">Punto de Venta (Bs.)</option>
+                                    <option value="BANK_TRANSFER">Transferencia (Bs.)</option>
+                                    <option value="CREDIT">Crédito (USD)</option>
+                                </select>
+                            </div>
+                            <div class="field" style="flex: 1;">
+                                <label for="pos-payment-ref">Referencia</label>
+                                <input type="text" id="pos-payment-ref" class="input" placeholder="Opcional">
+                            </div>
+                        </div>
+
+                        <!-- Subformulario contextual de cliente (desplegado al elegir Crédito o con cliente asignado) -->
+                        <div id="pos-credit-customer-section" class="credit-customer-box hidden">
+                            <div id="pos-credit-search-box" class="stack" style="gap:6px;">
+                                <div class="row-between">
+                                    <label for="pos-credit-customer-query" class="credit-box-label">Cliente para venta a crédito</label>
+                                    <button type="button" id="pos-credit-quick-create-btn" class="link-btn small">+ Crear nuevo</button>
+                                </div>
+                                <div class="row" style="gap:6px;">
+                                    <input type="search" id="pos-credit-customer-query" class="input" placeholder="Nombre, cédula/RIF o teléfono..." autocomplete="off">
+                                    <button type="button" id="pos-credit-search-btn" class="btn btn-secondary">Buscar</button>
+                                </div>
+                            </div>
+
+                            <div id="pos-credit-selected-box" class="hidden"></div>
+
+                            <div id="pos-credit-due-wrap" class="field hidden" style="margin-top:8px;">
+                                <label for="pos-credit-due-date">Fecha de vencimiento (opcional · default +15 días)</label>
+                                <input type="date" id="pos-credit-due-date" class="input">
+                            </div>
+                        </div>
+
+                        <button type="button" id="checkout-btn" class="btn btn-primary btn-full">Cobrar cuenta</button>
+                        <div id="pos-feedback" class="alert hidden"></div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Popover de Notificaciones -->
+    <div id="notif-popover" class="popover hidden"></div>
+
+    <!-- Popover de Configuración Rápida de Vista POS -->
+    <div id="pos-settings-popover" class="popover hidden">
+        <div class="row-between" style="margin-bottom: 10px;">
+            <strong>Vista de ventas</strong>
+            <button type="button" id="close-pos-settings" class="btn btn-ghost btn-sm">×</button>
+        </div>
+        <div class="stack">
+            <label class="row-between small">
+                <span>Mostrar precios en Bs.</span>
+                <input type="checkbox" id="opt-show-ves" checked>
+            </label>
+            <label class="row-between small">
+                <span>Ocultar productos sin stock</span>
+                <input type="checkbox" id="opt-hide-oos">
+            </label>
+            <label class="row-between small">
+                <span>Modo claro / oscuro</span>
+                <button type="button" id="quick-theme-btn" class="btn btn-secondary btn-sm">Cambiar tema</button>
+            </label>
+        </div>
+    </div>
+
+    <!-- Contenedor global de Modales reutilizables -->
+    <div id="modal-root"></div>
+
+    <script src="../assets/vendor/sweetalert2/sweetalert2.all.min.js"></script>
+    <script type="module" src="../assets/js/sw-register.js"></script>
+    <script type="module" src="../assets/js/app.js"></script>
+</body>
+</html>

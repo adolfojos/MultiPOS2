@@ -1,0 +1,2 @@
+ALTER TABLE customers ADD COLUMN credit_limit_usd_cents INTEGER NULL;
+ALTER TABLE customers ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;

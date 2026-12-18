@@ -1,0 +1,55 @@
+{
+    "preset": "per",
+    "exclude": [
+        "var",
+        "vendor"
+    ],
+    "rules": {
+        "declare_strict_types": true,
+        "strict_param": true,
+        "strict_comparison": true,
+        "ordered_imports": {
+            "sort_algorithm": "alpha",
+            "imports_order": [
+                "class",
+                "function",
+                "const"
+            ]
+        },
+        "no_unused_imports": true,
+        "global_namespace_import": {
+            "import_classes": true,
+            "import_constants": false,
+            "import_functions": false
+        },
+        "void_return": true,
+        "nullable_type_declaration_for_default_null_value": true,
+        "trailing_comma_in_multiline": {
+            "elements": [
+                "arguments",
+                "arrays",
+                "match",
+                "parameters"
+            ]
+        },
+        "single_quote": true,
+        "phpdoc_align": {
+            "align": "left"
+        },
+        "phpdoc_order": true,
+        "no_superfluous_phpdoc_tags": {
+            "allow_mixed": false,
+            "remove_inheritdoc": true
+        },
+        "array_syntax": {
+            "syntax": "short"
+        },
+        "class_attributes_separation": {
+            "elements": {
+                "const": "one",
+                "method": "one",
+                "property": "one"
+            }
+        }
+    }
+}

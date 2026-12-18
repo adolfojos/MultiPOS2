@@ -1,0 +1,45 @@
+{
+    "name": "multipos/multipos2",
+    "description": "Sistema POS, control de inventario y gestion comercial multitenant SaaS bimonetario (USD/VES) con soporte PWA",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "ext-bcmath": "*",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
+        "ext-pdo": "*"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.18",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "MultiPOS\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MultiPOS\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "analyse": "phpstan analyse --configuration=phpstan.neon --memory-limit=512M",
+        "format": "pint --config=pint.json",
+        "format:check": "pint --config=pint.json --test",
+        "test": "phpunit",
+        "qa": [
+            "@format:check",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    }
+}

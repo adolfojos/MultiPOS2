@@ -1,0 +1,43 @@
+# Dependencias
+/vendor/
+/node_modules/
+
+# Entorno y secretos (mantener solo .env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Cache, logs, builds y bases locales
+/var/
+/storage/*.log
+*.log
+/build/
+/dist/
+/.phpunit.result.cache
+/.phpunit.cache/
+.php-cs-fixer.cache
+.phpstan/
+*.sqlite
+*.sqlite3
+*.db
+
+# Volcados y respaldos SQL (no bloquea database/migrations/)
+/*.sql
+*.sql.gz
+*.sql.zip
+*dump*.sql
+*backup*.sql
+
+# Sistema operativo e IDEs
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
