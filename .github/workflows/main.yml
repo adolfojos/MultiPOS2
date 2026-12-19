@@ -26,10 +26,4 @@ jobs:
           local-dir: ./
           server-dir: htdocs/
           exclude: |
-            **/.git*
-            **/.git*/**
-            **/.github/**
-            **/node_modules/**
-            **/vendor/**
             **/.env*
-            **/*.md
