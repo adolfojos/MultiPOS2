@@ -1,9 +1,11 @@
+
 name: Despliegue Automático a ProFreeHost
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   web-deploy:
@@ -16,7 +18,7 @@ jobs:
           fetch-depth: 2
 
       - name: Subir archivos vía FTP
-        uses: SamKirkland/FTP-Deploy-Action@4.3.3
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
@@ -26,6 +28,7 @@ jobs:
           exclude: |
             **/.git*
             **/.git*/**
+            **/.github/**
             **/node_modules/**
             **/vendor/**
             **/.env*
