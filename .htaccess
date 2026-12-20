@@ -1,0 +1,17 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Bloquear archivos ocultos (.env, .git, .htaccess, etc.) salvo .well-known
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
+    # Bloquear acceso directo a directorios internos y archivos de configuracion
+    RewriteRule ^(src|vendor|database|var|bin|tests)(/|$) - [F,L,NC]
+    RewriteRule ^(composer\.(json|lock)|phpstan\.neon|pint\.json|phpunit\.xml|README\.md)$ - [F,L,NC]
+
+    # Preservar el encabezado Authorization para autenticacion JWT (Apache CGI/FastCGI)
+    RewriteCond %{HTTP:Authorization} ^(.*)
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+
+    # Enrutar de forma transparente todas las peticiones hacia public/
+    RewriteRule ^(?!public/)(.*)$ public/$1 [L]
+</IfModule>
