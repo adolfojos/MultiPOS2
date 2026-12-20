@@ -1,5 +1,5 @@
-const CACHE_VERSION = 'multipos2-shell-v19';
-const DATA_CACHE = 'multipos2-api-read-v19';
+const CACHE_VERSION = 'multipos2-shell-v21';
+const DATA_CACHE = 'multipos2-api-read-v21';
 
 const APP_SHELL_ASSETS = [
     './app/index.html',
@@ -27,6 +27,7 @@ const APP_SHELL_ASSETS = [
     './assets/js/modules/reports.js',
     './assets/js/modules/settings.js',
     './assets/js/modules/users.js',
+    './assets/js/modules/alerts.js',
     './assets/js/modules/superadmin/overview.js',
     './assets/js/modules/superadmin/tenants.js',
     './assets/js/modules/superadmin/licenses.js',

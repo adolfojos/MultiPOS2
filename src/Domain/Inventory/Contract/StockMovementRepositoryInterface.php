@@ -31,4 +31,11 @@ interface StockMovementRepositoryInterface
      * @return array<string, StockMovement>
      */
     public function findLatestByTenant(TenantId $tenantId): array;
+
+    /**
+     * Movimientos recientes del comercio dentro de un rango de fechas.
+     *
+     * @return list<StockMovement>
+     */
+    public function findRecentByTenant(TenantId $tenantId, DateRange $range, int $limit = 60): array;
 }

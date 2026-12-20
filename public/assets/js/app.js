@@ -12,6 +12,7 @@ import { renderFinances } from './modules/finances.js';
 import { renderReports } from './modules/reports.js';
 import { renderSettings } from './modules/settings.js';
 import { renderUsers } from './modules/users.js';
+import { renderAlertsCenter } from './modules/alerts.js';
 import { renderSuperAdminOverview } from './modules/superadmin/overview.js';
 import { renderSuperAdminTenants } from './modules/superadmin/tenants.js';
 import { renderSuperAdminLicenses } from './modules/superadmin/licenses.js';
@@ -31,8 +32,10 @@ const els = {
     rateValueText: document.getElementById('rate-value-text'),
     rateSourceTag: document.getElementById('rate-source-tag'),
     notifBtn: document.getElementById('notif-btn'),
-    notifDot: document.getElementById('notif-dot'),
+    notifBadge: document.getElementById('notif-badge'),
     notifPopover: document.getElementById('notif-popover'),
+    navAlertsBadge: document.getElementById('nav-alerts-badge'),
+    navSuperAlertsBadge: document.getElementById('nav-super-alerts-badge'),
     feedbackBtn: document.getElementById('feedback-btn'),
     userProfileBtn: document.getElementById('user-profile-btn'),
     userNameLabel: document.getElementById('user-name-label'),
@@ -86,68 +89,81 @@ async function refreshRate() {
     }
 }
 
-async function refreshNotifications() {
-    if (store.user?.role === 'SUPER_ADMIN') {
-        try {
-            const ov = (await api.request('GET', '/api/v1/platform/overview')).data;
-            const items = [];
-            if (ov.licenses.expired_or_revoked > 0) {
-                items.push({ type: 'danger', title: `${ov.licenses.expired_or_revoked} licencia(s) vencida(s)/revocada(s)`, detail: 'Requiere revisión en Licencias', route: '/superadmin/licencias' });
-            }
-            if (ov.licenses.expiring_soon > 0) {
-                items.push({ type: 'warn', title: `${ov.licenses.expiring_soon} licencia(s) por vencer`, detail: 'Próximos 15 días o período de gracia', route: '/superadmin/licencias' });
-            }
-            if (ov.master_catalog.pending > 0) {
-                items.push({ type: 'warn', title: `${ov.master_catalog.pending} producto(s) pendiente(s) de curación`, detail: 'Revisar en Catálogo Maestro Global', route: '/superadmin/catalogo-maestro' });
-            }
-            store.notifications = items;
-            els.notifDot.classList.toggle('hidden', items.length === 0);
-        } catch {
-            store.notifications = [];
-        }
-        return;
-    }
+function applyAlertBadges(summary) {
+    const total = Number(summary?.total || 0);
+    const critical = Number(summary?.critical || 0);
+    const label = total > 99 ? '99+' : String(total);
+    const toneClass = critical > 0 ? 'is-critical' : 'is-warning';
 
-    if (!store.tenant) return;
+    store.alertSummary = summary || { total: 0, critical: 0, warning: 0, items: [] };
+    store.notifications = (summary?.items || []).slice(0, 6);
+
+    const updateBadge = (el) => {
+        if (!el) return;
+        el.textContent = label;
+        el.classList.toggle('hidden', total === 0);
+        el.classList.toggle('is-critical', total > 0 && toneClass === 'is-critical');
+        el.classList.toggle('is-warning', total > 0 && toneClass === 'is-warning');
+    };
+
+    updateBadge(els.notifBadge);
+    if (store.user?.role === 'SUPER_ADMIN') {
+        updateBadge(els.navSuperAlertsBadge);
+    } else {
+        updateBadge(els.navAlertsBadge);
+    }
+}
+
+async function refreshNotifications() {
+    if (!store.user) return;
+    const isSuper = store.user.role === 'SUPER_ADMIN';
+    if (!isSuper && !store.tenant) return;
+
     try {
-        const [lowRes, overdueRes] = await Promise.all([
-            api.request('GET', '/api/v1/inventory/low-stock'),
-            api.request('GET', '/api/v1/credits?status=OVERDUE'),
-        ]);
-        const items = [];
-        for (const p of (lowRes.data || [])) {
-            items.push({ type: 'warn', title: `Stock bajo: ${p.name}`, detail: `Quedan ${p.stock_quantity} (mín. ${p.min_stock_quantity})`, route: '/inventario' });
-        }
-        for (const c of (overdueRes.data || [])) {
-            items.push({ type: 'danger', title: 'Crédito vencido', detail: `Saldo pendiente USD ${c.balance.usd}`, route: '/finanzas' });
-        }
-        store.notifications = items;
-        els.notifDot.classList.toggle('hidden', items.length === 0);
+        const res = await api.request('GET', isSuper ? '/api/v1/platform/alerts' : '/api/v1/alerts');
+        applyAlertBadges(res.data);
     } catch {
-        store.notifications = [];
+        applyAlertBadges({ total: 0, critical: 0, warning: 0, items: [] });
     }
 }
 
 function renderNotifPopover() {
-    if (store.notifications.length === 0) {
-        els.notifPopover.innerHTML = '<strong>Notificaciones</strong><p class="muted small" style="margin:8px 0 0;">Sin alertas pendientes por ahora.</p>';
-        return;
+    const isSuper = store.user?.role === 'SUPER_ADMIN';
+    const zoneRoute = isSuper ? '/superadmin/zona-critica' : '/zona-critica';
+    const summary = store.alertSummary || { total: 0, critical: 0, warning: 0, items: [] };
+    const topItems = (summary.items || []).slice(0, 6);
+
+    if (summary.total === 0) {
+        els.notifPopover.innerHTML = `
+            <div class="row-between" style="margin-bottom:8px;">
+                <strong>Centro de Alertas</strong>
+                <span class="badge badge-ok">Todo en orden</span>
+            </div>
+            <p class="muted small" style="margin:6px 0 12px;">Sin alertas críticas ni advertencias pendientes.</p>
+            <button type="button" class="btn btn-secondary btn-sm btn-full" data-notif-route="${zoneRoute}">Abrir Zona Crítica</button>
+        `;
+    } else {
+        els.notifPopover.innerHTML = `
+            <div class="row-between" style="margin-bottom:8px;">
+                <strong>Zona Crítica (${summary.total})</strong>
+                <div class="row" style="gap:4px;">
+                    ${summary.critical > 0 ? `<span class="badge badge-danger">${summary.critical} crít.</span>` : ''}
+                    ${summary.warning > 0 ? `<span class="badge badge-warn">${summary.warning} adv.</span>` : ''}
+                </div>
+            </div>
+            <div class="stack" style="gap:6px;margin-bottom:10px;">
+                ${topItems.map((n) => `
+                    <button type="button" class="btn btn-secondary btn-full" style="height:auto;padding:8px 10px;justify-content:flex-start;text-align:left;border-left:3px solid ${n.severity === 'CRITICAL' ? 'var(--danger)' : 'var(--warn)'};" data-notif-route="${zoneRoute}">
+                        <div style="min-width:0;width:100%;">
+                            <div style="font-weight:600;white-space:normal;">${escapeHtml(n.title)}</div>
+                            <div class="muted small" style="white-space:normal;">${escapeHtml(n.subtitle)}</div>
+                        </div>
+                    </button>
+                `).join('')}
+            </div>
+            <button type="button" class="btn btn-primary btn-sm btn-full" data-notif-route="${zoneRoute}">Ver todas en Zona Crítica (${summary.total})</button>
+        `;
     }
-    els.notifPopover.innerHTML = `
-        <div class="row-between" style="margin-bottom:8px;">
-            <strong>Alertas (${store.notifications.length})</strong>
-        </div>
-        <div class="stack">
-            ${store.notifications.map((n) => `
-                <button type="button" class="btn btn-secondary btn-full" style="height:auto;padding:8px 10px;justify-content:flex-start;text-align:left;" data-notif-route="${n.route}">
-                    <div>
-                        <div style="font-weight:600;">${escapeHtml(n.title)}</div>
-                        <div class="muted small">${escapeHtml(n.detail)}</div>
-                    </div>
-                </button>
-            `).join('')}
-        </div>
-    `;
     els.notifPopover.querySelectorAll('[data-notif-route]').forEach((b) => {
         b.addEventListener('click', () => {
             els.notifPopover.classList.add('hidden');
@@ -161,6 +177,7 @@ async function navigate(route, updateHash = true) {
     const isTenantAdmin = store.user?.role === 'TENANT_ADMIN';
     const superRoutes = [
         '/superadmin/resumen',
+        '/superadmin/zona-critica',
         '/superadmin/comercios',
         '/superadmin/usuarios',
         '/superadmin/licencias',
@@ -170,6 +187,7 @@ async function navigate(route, updateHash = true) {
     ];
     const tenantRoutes = [
         '/inicio',
+        '/zona-critica',
         '/ventas/vender',
         '/ventas/historial',
         '/catalogo',
@@ -222,6 +240,12 @@ async function navigate(route, updateHash = true) {
         if (isSuperAdmin) {
             if (target === '/superadmin/resumen') {
                 await renderSuperAdminOverview(els.dynamicContent, api, navigate, { refreshRate });
+            } else if (target === '/superadmin/zona-critica') {
+                await renderAlertsCenter(els.dynamicContent, api, navigate, {
+                    scope: 'platform',
+                    onAlertsChanged: applyAlertBadges,
+                    refreshRate,
+                });
             } else if (target === '/superadmin/comercios') {
                 await renderSuperAdminTenants(els.dynamicContent, api, navigate);
             } else if (target === '/superadmin/usuarios') {
@@ -242,6 +266,12 @@ async function navigate(route, updateHash = true) {
             await posModule.mount();
         } else if (target === '/inicio') {
             await renderDashboard(els.dynamicContent, api, navigate);
+        } else if (target === '/zona-critica') {
+            await renderAlertsCenter(els.dynamicContent, api, navigate, {
+                scope: 'tenant',
+                onAlertsChanged: applyAlertBadges,
+                refreshRate,
+            });
         } else if (target === '/ventas/historial') {
             await renderHistory(els.dynamicContent, api, navigate);
         } else if (target === '/catalogo') {
@@ -357,10 +387,19 @@ els.ratePillBtn.addEventListener('click', async () => {
     }
 });
 
-els.notifBtn.addEventListener('click', () => {
+els.notifBtn.addEventListener('click', async () => {
     els.posSettingsPopover.classList.add('hidden');
-    renderNotifPopover();
-    els.notifPopover.classList.toggle('hidden');
+    const willOpen = els.notifPopover.classList.contains('hidden');
+    if (willOpen) {
+        renderNotifPopover();
+        els.notifPopover.classList.remove('hidden');
+        await refreshNotifications();
+        if (!els.notifPopover.classList.contains('hidden')) {
+            renderNotifPopover();
+        }
+    } else {
+        els.notifPopover.classList.add('hidden');
+    }
 });
 
 els.posSettingsBtn.addEventListener('click', () => {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MultiPOS\Interfaces\Http;
 
+use MultiPOS\Application\Alerts\UseCase\GetPlatformAlertsUseCase;
+use MultiPOS\Application\Alerts\UseCase\GetTenantAlertsUseCase;
 use MultiPOS\Application\Analytics\UseCase\ExportAdminReportUseCase;
 use MultiPOS\Application\Analytics\UseCase\GetCashFlowReportUseCase;
 use MultiPOS\Application\Analytics\UseCase\GetDashboardMetricsUseCase;
@@ -83,6 +85,7 @@ use MultiPOS\Infrastructure\Security\Argon2PasswordHasher;
 use MultiPOS\Infrastructure\Security\JwtTokenService;
 use MultiPOS\Infrastructure\System\SystemClock;
 use MultiPOS\Infrastructure\System\UuidV4Generator;
+use MultiPOS\Interfaces\Http\Controller\AlertController;
 use MultiPOS\Interfaces\Http\Controller\AnalyticsController;
 use MultiPOS\Interfaces\Http\Controller\AuthController;
 use MultiPOS\Interfaces\Http\Controller\CatalogImportController;
@@ -201,6 +204,8 @@ final readonly class ApplicationKernel
         $inventoryValuation = new GetInventoryValuationUseCase($analyticsRepo, $getEffectiveRate);
         $listAuditLogs = new ListAuditLogsUseCase($auditRepo);
         $exportReport = new ExportAdminReportUseCase($saleRepo, $analyticsRepo, $listInventory, $creditRepo, $customerRepo, $getEffectiveRate, $csvExporter, $effectiveClock);
+        $getTenantAlerts = new GetTenantAlertsUseCase($tenantProductRepo, $masterProductRepo, $stockMovementRepo, $creditRepo, $customerRepo, $saleRepo, $userRepo, $getEffectiveRate, $effectiveClock);
+        $getPlatformAlerts = new GetPlatformAlertsUseCase($masterProductRepo, $tenantRepo, $rateRepo, $effectiveClock);
 
         // Controladores
         $authController = new AuthController($authenticate, $userRepo, $tenantRepo, $effectiveClock);
@@ -214,6 +219,7 @@ final readonly class ApplicationKernel
         $saleController = new SaleController($posCatalog, $recordSale, $voidSale, $listSales, $saleDetail, $generateTicket, $getEffectiveRate, $effectiveClock);
         $receivablesController = new ReceivablesController($saveCustomer, $listCustomers, $customerDetail, $deactivateCustomer, $customerWhatsAppStatement, $listCredits, $recordCreditPayment, $whatsAppReminder, $getEffectiveRate, $effectiveClock);
         $analyticsController = new AnalyticsController($dashboardMetrics, $cashFlowReport, $inventoryValuation, $listAuditLogs, $exportReport, $effectiveClock);
+        $alertController = new AlertController($getTenantAlerts, $getPlatformAlerts, $getEffectiveRate, $spreadsheetWriter);
         $pwaController = new PwaController($tenantRepo, $manifestBuilder);
 
         // Middlewares reutilizables
@@ -314,6 +320,11 @@ final readonly class ApplicationKernel
         $router->add('GET', '/api/v1/analytics/inventory-valuation', $analyticsController->inventoryValuation(...), $tenantAdminOnly);
         $router->add('GET', '/api/v1/analytics/audit-logs', $analyticsController->auditLogs(...), $tenantAdminOnly);
         $router->add('GET', '/api/v1/analytics/export/{type}', $analyticsController->exportReport(...), $tenantAdminOnly);
+
+        // Zona Critica / Centro de Alertas (Comercio + SuperAdmin)
+        $router->add('GET', '/api/v1/alerts', $alertController->tenantAlerts(...), $storeOperators);
+        $router->add('GET', '/api/v1/alerts/restock-list', $alertController->restockList(...), $tenantAdminOnly);
+        $router->add('GET', '/api/v1/platform/alerts', $alertController->platformAlerts(...), $superAdminOnly);
 
         $this->router = $router;
     }

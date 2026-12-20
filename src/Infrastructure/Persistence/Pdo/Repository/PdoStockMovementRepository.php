@@ -113,6 +113,33 @@ final readonly class PdoStockMovementRepository implements StockMovementReposito
         return $latest;
     }
 
+    public function findRecentByTenant(TenantId $tenantId, DateRange $range, int $limit = 60): array
+    {
+        $sql = <<<'SQL'
+            SELECT * FROM stock_movements
+            WHERE tenant_id = :tenant_id
+              AND created_at >= :from_iso
+              AND created_at <= :to_iso
+            ORDER BY created_at DESC
+            LIMIT :limit
+        SQL;
+
+        $stmt = RowHydrator::prepare($this->pdo, $sql);
+        $stmt->bindValue(':tenant_id', $tenantId->value());
+        $stmt->bindValue(':from_iso', $range->from->format(DateTimeInterface::ATOM));
+        $stmt->bindValue(':to_iso', $range->to->format(DateTimeInterface::ATOM));
+        $stmt->bindValue(':limit', max(1, min(300, $limit)), PDO::PARAM_INT);
+        $stmt->execute();
+
+        $movements = [];
+
+        while (is_array($row = $stmt->fetch(PDO::FETCH_ASSOC))) {
+            $movements[] = $this->hydrate($row);
+        }
+
+        return $movements;
+    }
+
     /**
      * @param array<string, mixed> $row
      */
